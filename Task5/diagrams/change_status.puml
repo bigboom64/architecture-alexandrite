@@ -1,0 +1,20 @@
+```plantuml
+@startuml
+participant Оператор
+participant "FrontEnd (MES)" as FE
+participant "MES Backend" as BE
+participant Database
+participant "Redis Cache" as Cache
+
+Оператор -> FE : изменить статус заказа X
+FE -> BE : PATCH /orders/X {status: completed}
+BE -> Database : UPDATE status WHERE order_id = X
+Database -> BE : OK
+
+alt успешное обновление
+    BE -> Cache : Инвалидация кеша по ключу (напр., orders:status:manuf.in_progress)
+end
+BE -> FE : OK
+FE -> Оператор : показать результат
+@enduml
+```
