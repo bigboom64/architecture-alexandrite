@@ -1,0 +1,101 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_TOP_DOWN()
+
+' --------------------------------------------------------
+' PERSONS
+' --------------------------------------------------------
+
+Person(customer, "Customer", "External user who makes orders")
+Person(seller, "Seller", "Operates with orders, confirms manufacturing")
+Person(apiUser, "API user", "External system user")
+Person(operator, "Operator", "Takes order in work, manufactures jewelry")
+
+' --------------------------------------------------------
+' CONTAINERS
+' --------------------------------------------------------
+
+Container(internetShop, "Internet Shop", "Vue / TypeScript / ThreeJS",
+"User can make an order, upload 3D model, work in 3D editor")
+
+Container(shopApi, "Shop API", "SpringBoot",
+"- List shop items\n- Receives uploaded 3D files\n- Saves order info")
+
+Container(shopDb, "Shop DB", "PostgreSQL",
+"Holds customers and order information")
+
+Container(crm, "CRM", "Vue / TypeScript",
+"UI for sellers to operate orders")
+
+Container(crmApi, "CRM API", "SpringBoot",
+"Handles CRM logic and integrations")
+
+Container(mes, "MES", "React / TypeScript",
+"UI for operators in production")
+
+Container(mesApi, "MES API", "C#",
+"- Assigns orders to operators\n- Shows list of orders\n- Calculates order price")
+
+Container(mesDb, "MES DB", "PostgreSQL",
+"Stores MES orders and operations")
+
+Container(s3, "3D Files Storage", "S3-compatible storage",
+"Stores uploaded 3D models")
+
+Container(queue, "Message Queue", "RabbitMQ",
+"Exchanges events between systems")
+
+' --------------------------------------------------------
+' TRACING
+' --------------------------------------------------------
+
+Container(traceShop, "Trace collector (Shop)", "OpenTelemetry",
+"Agent collecting spans")
+
+Container(traceCrm, "Trace collector (CRM)", "OpenTelemetry",
+"Agent collecting spans")
+
+Container(traceMes, "Trace collector (MES)", "OpenTelemetry",
+"Agent collecting spans")
+
+Container(tracingBackend, "Tracing Storage / Backend", "Jaeger / YC OTEL",
+"Centralized storage for traces")
+
+
+' --------------------------------------------------------
+' RELATIONS
+' --------------------------------------------------------
+
+Rel(customer, internetShop, "Uses")
+Rel(seller, crm, "Uses")
+Rel(apiUser, mesApi, "Calls API")
+Rel(operator, mes, "Uses")
+
+Rel(internetShop, shopApi, "HTTP")
+Rel(shopApi, shopDb, "Reads/Writes")
+
+Rel(crm, crmApi, "HTTP")
+Rel(crmApi, shopApi, "Coordinates orders")
+
+Rel(internetShop, s3, "Uploads 3D files")
+Rel(crmApi, s3, "Downloads 3D files")
+
+Rel(crmApi, mesApi, "Sends updates")
+Rel(mesApi, mesDb, "Reads/Writes")
+
+Rel(mesApi, queue, "Publishes events")
+Rel(crmApi, queue, "Publishes events")
+Rel(queue, shopApi, "Delivers events")
+Rel(queue, crmApi, "Delivers events")
+Rel(queue, mesApi, "Delivers events")
+
+' --- Tracing ---
+Rel(shopApi, traceShop, "Sends traces")
+Rel(crmApi, traceCrm, "Sends traces")
+Rel(mesApi, traceMes, "Sends traces")
+
+Rel(traceShop, tracingBackend, "OTLP Export")
+Rel(traceCrm, tracingBackend, "OTLP Export")
+Rel(traceMes, tracingBackend, "OTLP Export")
+@enduml

@@ -1,0 +1,24 @@
+```plantuml
+@startuml
+participant Оператор
+participant "FrontEnd (MES)" as FE
+participant "MES Backend" as BE
+participant "Redis Cache" as Cache
+participant Database
+
+Оператор -> FE : открыть список заказов
+FE -> BE : GET /orders?status=manuf.in_progress
+BE -> Cache : проверить кеш по ключу\n(напр., orders:status:manuf.in_progress)
+alt Запись найдена
+    Cache -> BE : вернуть заказы из кеша
+    BE -> FE : отдать JSON со списком заказов (кеш)
+else Записи нет (cache miss)
+    Cache -> BE : (нет данных)
+    BE -> Database : SELECT * FROM orders WHERE status='in_progress' ...
+    Database -> BE : вернуть список заказов
+    BE -> Cache : сохранить заказы в кеш (TTL)
+    BE -> FE : отдать JSON со списком заказов (из БД)
+end
+FE -> Оператор : отобразить список заказов
+@enduml
+```
